@@ -4,6 +4,7 @@ import whisper
 import requests
 from fastapi import FastAPI, UploadFile, File
 from TTS.api import TTS
+from utility import parse_llm_output
 
 app = FastAPI()
 
@@ -12,6 +13,12 @@ whisper_model = whisper.load_model("base")
 tts = TTS(model_name="tts_models/en/ljspeech/tacotron2-DDC")
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
+
+@app.get("/")
+def home():
+    return {"message": "AI English Coach API is running. Please add /docs in url"}
+
+
 
 def ask_llm(text):
     prompt = f"""
@@ -49,6 +56,8 @@ async def talk(file: UploadFile = File(...)):
     # 2. LLM processing
     llm_output = ask_llm(user_text)
 
+    parsed = parse_llm_output(llm_output)
+
     # Extract reply (basic parsing)
     reply_text = llm_output.split("Reply:")[-1].strip()
 
@@ -58,6 +67,8 @@ async def talk(file: UploadFile = File(...)):
 
     return {
         "user_text": user_text,
-        "llm_output": llm_output,
+        "correction": parsed["correction"],
+        "explanation": parsed["explanation"],
+        "reply": parsed["reply"],
         "audio_file": output_audio
     }
